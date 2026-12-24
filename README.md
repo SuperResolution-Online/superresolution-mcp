@@ -9,7 +9,7 @@ Official **Model Context Protocol (MCP)** server for **[SuperResolution Online](
 Give **Claude Code**, **Cursor**, **Windsurf**, **Antigravity**, and any MCP-compatible AI agent direct access to production AI image upscaling (up to 8K UHD), photo enhancement, old photo restoration, AI photo realism humanizing, and background editing — with **local `image_path` reading and automatic `output_path` disk saving**.
 
 - **Zero runtime dependencies** (fast cold start on `npx -y superresolution-mcp`, Node.js 18+)
-- **Dual transport**: Local stdio bridge (`npx`) **or** zero-install Remote Streamable HTTP (`https://superresolution.online/api/mcp`)
+- **Dual transport**: Local stdio bridge (`npx`) **or** zero-install Remote Streamable HTTP (`https://superresolution.online/api/mcp/`)
 - **Transparent credit billing**: Exact same rates as [superresolution.online](https://superresolution.online/pricing/), automatic full refund on upstream failures
 
 ---
@@ -57,7 +57,7 @@ Works directly with Claude.ai, Smithery, n8n, or any remote MCP client without i
 {
   "mcpServers": {
     "superresolution": {
-      "url": "https://superresolution.online/api/mcp",
+      "url": "https://superresolution.online/api/mcp/",
       "headers": {
         "Authorization": "Bearer sr_live_YOUR_API_KEY"
       }
