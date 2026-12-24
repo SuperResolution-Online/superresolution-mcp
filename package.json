@@ -1,0 +1,51 @@
+{
+  "name": "superresolution-mcp",
+  "version": "1.0.0",
+  "description": "Official MCP Server for SuperResolution Online — AI 2x–8x image upscaling, photo enhancement, old photo restoration, AI photo humanizing, and background editing for Claude Code, Cursor, and Windsurf.",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "superresolution-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/stdio.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "superresolution",
+    "image-upscaler",
+    "ai-upscaler",
+    "photo-enhancer",
+    "ai-image-humanizer",
+    "background-remover",
+    "claude-code",
+    "cursor",
+    "windsurf"
+  ],
+  "author": "SuperResolution Online <hello@superresolution.online>",
+  "license": "MIT",
+  "homepage": "https://superresolution.online/mcp/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SuperResolution-Online/superresolution-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SuperResolution-Online/superresolution-mcp/issues"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
