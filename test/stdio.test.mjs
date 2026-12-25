@@ -57,12 +57,12 @@ function startRpcClient(env) {
   return { child, call };
 }
 
-test("superresolution-mcp stdio bridge handles initialize, tools/list, get_credits, and local image_path -> output_path", async (t) => {
-  const workDir = await mkdtemp(join(tmpdir(), "sr-mcp-test-"));
+test("superresolution-mcp v2 stdio bridge supports 8 tools, Annotations, Prompts, Resources, pipeline_image, and batch_process_images", async (t) => {
+  const workDir = await mkdtemp(join(tmpdir(), "sr-mcp-v2-test-"));
   t.after(() => rm(workDir, { recursive: true, force: true }));
 
   const fakeResultBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
-  let lastProcessBody = null;
+  const receivedBodies = [];
 
   const server = http.createServer(async (req, res) => {
     if (req.url?.startsWith("/api/v1/credits")) {
@@ -74,16 +74,17 @@ test("superresolution-mcp stdio bridge handles initialize, tools/list, get_credi
     if (req.url?.startsWith("/api/v1/process")) {
       const chunks = [];
       for await (const c of req) chunks.push(c);
-      lastProcessBody = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      receivedBodies.push(body);
       const addr = server.address();
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
         JSON.stringify({
-          tool: "upscale_image",
-          generation_id: "gen_test_1",
+          tool: body.tool,
+          generation_id: `gen_${receivedBodies.length}`,
           output_url: `http://127.0.0.1:${addr.port}/out.png`,
-          credits_used: 12,
-          credits_remaining: 1588,
+          credits_used: body.tool === "pipeline_image" ? 132 : 12,
+          credits_remaining: 1600 - receivedBodies.length * 12,
           output_width: 1024,
           output_height: 1024,
         }),
@@ -109,44 +110,75 @@ test("superresolution-mcp stdio bridge handles initialize, tools/list, get_credi
   });
   t.after(() => client.child.kill());
 
-  // 1. initialize
+  // 1. initialize v2
   const initRes = await client.call("initialize", { protocolVersion: "2025-03-26" }, 1);
   assert.equal(initRes.result.serverInfo.name, "superresolution-mcp");
+  assert.equal(initRes.result.serverInfo.version, "2.0.0");
+  assert.ok(initRes.result.capabilities.prompts);
+  assert.ok(initRes.result.capabilities.resources);
 
-  // 2. tools/list
+  // 2. tools/list (8 tools + annotations)
   const listRes = await client.call("tools/list", {}, 2);
-  assert.equal(listRes.result.tools.length, 6);
-  const upscaleTool = listRes.result.tools.find((tool) => tool.name === "upscale_image");
-  assert.ok(upscaleTool.inputSchema.properties.image_path);
-  assert.ok(upscaleTool.inputSchema.properties.output_path);
+  assert.equal(listRes.result.tools.length, 8);
+  const creditsTool = listRes.result.tools.find((tool) => tool.name === "get_credits");
+  assert.equal(creditsTool.annotations.readOnlyHint, true);
 
-  // 3. get_credits
-  const creditsRes = await client.call("tools/call", { name: "get_credits", arguments: {} }, 3);
-  assert.equal(creditsRes.result.isError, false);
-  const creditsData = JSON.parse(creditsRes.result.content[0].text);
-  assert.equal(creditsData.credits, 1600);
-  assert.equal(creditsData.mcp_enabled, true);
+  // 3. prompts/list & resources/list
+  const promptsRes = await client.call("prompts/list", {}, 3);
+  assert.equal(promptsRes.result.prompts.length, 3);
+  const resourcesRes = await client.call("resources/list", {}, 4);
+  assert.equal(resourcesRes.result.resources.length, 2);
 
-  // 4. upscale_image with local image_path -> writes output_path to disk
-  const inputPath = join(workDir, "hero.png");
-  const outputPath = join(workDir, "hero-4k.png");
+  // 4. pipeline_image with local image_path + max_credits
+  const inputPath = join(workDir, "portrait.png");
+  const outPipelinePath = join(workDir, "portrait-4k.png");
   await writeFile(inputPath, tinyPngBuffer());
-
-  const upRes = await client.call(
+  const pipeRes = await client.call(
     "tools/call",
     {
-      name: "upscale_image",
-      arguments: { image_path: inputPath, output_path: outputPath, scale: 4 },
+      name: "pipeline_image",
+      arguments: {
+        image_path: inputPath,
+        output_path: outPipelinePath,
+        pipeline: "humanize_then_4x",
+        max_credits: 200,
+      },
     },
-    4,
+    5,
   );
-  assert.equal(upRes.result.isError, false);
-  const upData = JSON.parse(upRes.result.content[0].text);
-  assert.equal(upData.saved_to, outputPath);
-  assert.equal(upData.credits_used, 12);
-  assert.equal(lastProcessBody.tool, "upscale_image");
-  assert.match(lastProcessBody.image_base64, /^data:image\/png;base64,/);
+  assert.equal(pipeRes.result.isError, false);
+  const pipeData = JSON.parse(pipeRes.result.content[0].text);
+  assert.equal(pipeData.saved_to, outPipelinePath);
+  assert.equal(receivedBodies[0].max_credits, 200);
+  assert.deepEqual(await readFile(outPipelinePath), fakeResultBytes);
 
-  const savedBytes = await readFile(outputPath);
-  assert.deepEqual(savedBytes, fakeResultBytes);
+  // 5. batch_process_images across a local input directory -> output_dir
+  const batchInDir = join(workDir, "batch-in");
+  const batchOutDir = join(workDir, "batch-out");
+  await import("node:fs/promises").then(({ mkdir }) => mkdir(batchInDir, { recursive: true }));
+  await writeFile(join(batchInDir, "a.png"), tinyPngBuffer());
+  await writeFile(join(batchInDir, "b.png"), tinyPngBuffer());
+
+  const batchRes = await client.call(
+    "tools/call",
+    {
+      name: "batch_process_images",
+      arguments: {
+        input_dir: batchInDir,
+        output_dir: batchOutDir,
+        tool: "upscale_image",
+        scale: 4,
+        max_credits_per_image: 100,
+      },
+    },
+    6,
+  );
+  assert.equal(batchRes.result.isError, false);
+  const batchData = JSON.parse(batchRes.result.content[0].text);
+  assert.equal(batchData.total, 2);
+  assert.equal(batchData.succeeded, 2);
+  assert.equal(batchData.failed, 0);
+  assert.equal(batchData.total_credits_used, 24);
+  assert.deepEqual(await readFile(join(batchOutDir, "a-upscaled-4x.png")), fakeResultBytes);
+  assert.deepEqual(await readFile(join(batchOutDir, "b-upscaled-4x.png")), fakeResultBytes);
 });
