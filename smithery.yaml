@@ -1,0 +1,25 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - superresolutionApiKey
+    properties:
+      superresolutionApiKey:
+        type: string
+        title: SuperResolution API Key
+        description: Active Pro API key (sr_live_...) from https://superresolution.online/dashboard/#mcp-keys
+      superresolutionBaseUrl:
+        type: string
+        title: Custom Base URL (Optional)
+        default: https://superresolution.online
+        description: Optional API origin override
+  commandFunction: |-
+    (config) => ({
+      command: "npx",
+      args: ["-y", "superresolution-mcp"],
+      env: {
+        SUPERRESOLUTION_API_KEY: config.superresolutionApiKey,
+        ...(config.superresolutionBaseUrl ? { SUPERRESOLUTION_BASE_URL: config.superresolutionBaseUrl } : {})
+      }
+    })
