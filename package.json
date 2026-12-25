@@ -1,7 +1,7 @@
 {
   "name": "superresolution-mcp",
-  "version": "1.0.0",
-  "description": "Official MCP Server for SuperResolution Online — AI 2x–8x image upscaling, photo enhancement, old photo restoration, AI photo humanizing, and background editing for Claude Code, Cursor, and Windsurf.",
+  "version": "2.0.0",
+  "description": "Official MCP Server v2 for SuperResolution Online — AI 2x–8x upscaling, photo enhancement, restoration, AI photo humanizing, 2-step pipelines, and batch folder processing for ChatGPT, Codex, Claude, Antigravity (AGY), Cursor & Windsurf.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -10,6 +10,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
@@ -30,6 +31,10 @@
     "photo-enhancer",
     "ai-image-humanizer",
     "background-remover",
+    "batch-image-processing",
+    "chatgpt",
+    "codex",
+    "antigravity",
     "claude-code",
     "cursor",
     "windsurf"
