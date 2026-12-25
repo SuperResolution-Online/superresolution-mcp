@@ -17,7 +17,7 @@ Connect **ChatGPT**, **OpenAI Codex**, **Claude.ai**, **Claude Code**, **Google 
 
 ## Requirements
 
-- An active **Pro** subscription on [SuperResolution Online](https://superresolution.online/pricing/?utm_source=github_mcp) (`$19.99/mo` or `$199/yr`, includes `1,600` monthly credits + Pro custom top-ups at `$1 = 80–90 credits`, never expiring)
+- An active **Pro** subscription on [SuperResolution Online](https://superresolution.online/pricing/?utm_source=github_mcp) (`$19.99/mo` or `$199/yr`, includes `1,600` monthly credits + Pro custom top-ups that never expire)
 - Either **1-click OAuth 2.1 login** (for Claude.ai / ChatGPT Remote Connectors) **or** a Pro API key (`sr_live_...`) from **[superresolution.online/dashboard/#mcp-keys](https://superresolution.online/dashboard/#mcp-keys)**
 
 ---
@@ -32,7 +32,7 @@ Add the Remote MCP Server URL directly in **Claude.ai Custom Connectors** or **C
 https://superresolution.online/api/mcp/
 ```
 
-OAuth 2.1 discovery (`/.well-known/oauth-protected-resource` + PKCE `S256`) launches automatically and lets you connect via Google Sign-In in 1 click.
+OAuth 2.1 discovery (`/.well-known/oauth-protected-resource/` + PKCE `S256`) launches automatically and lets you connect via Google Sign-In in 1 click.
 
 ### 2. OpenAI Codex CLI
 
